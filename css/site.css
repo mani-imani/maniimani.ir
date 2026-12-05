@@ -391,7 +391,6 @@ kbd { font-family: var(--gm-font-mono); font-size: 11.5px; line-height: 1; color
 .hero h1 { font-size: clamp(42px, 8vw, 84px); font-weight: 900; line-height: 1.08; margin: 0; }
 .hero .role { text-wrap: balance; margin: 14px 0 0; font-size: clamp(16px, 2.2vw, 20px); font-weight: 600; color: var(--gm-accent); }
 .hero .tagline { margin: 22px 0 0; font-size: clamp(20px, 3vw, 30px); font-weight: 700; line-height: 1.55; max-width: 24ch; text-wrap: balance; }
-.hero .now { margin-top: 22px; font-size: 14px; }
 .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
 
 /* ---- sections ---- */
