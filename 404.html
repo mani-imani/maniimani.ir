@@ -46,6 +46,35 @@ if(steps.length){root.classList.add('js');var amap=document.querySelector('.amap
  apps.forEach(function(a){a.addEventListener('click',function(){var on=a.getAttribute('aria-pressed')==='true';clear();if(on)return;
   a.setAttribute('aria-pressed','true');flow.classList.add('focus');amap.classList.add('focus');a.classList.add('lit');
   steps.forEach(function(s){if(s.dataset.apps.split(' ').indexOf(a.dataset.app)>=0)s.classList.add('lit')})})})}
+/* smooth interactive hero orbit: ease on hover, drag with inertia */
+var orb=document.querySelector('.orbit');
+if(orb&&window.matchMedia&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+ var t1=orb.querySelector('.orb-track.t1'),t2=orb.querySelector('.orb-track.t2'),
+  u1=[].slice.call(t1.querySelectorAll('.orb-u')),u2=[].slice.call(t2.querySelectorAll('.orb-u')),
+  tip=orb.querySelector('.orb-tip'),icons=[].slice.call(orb.querySelectorAll('.orb-i'));
+ root.classList.add('orb-js');
+ var a1=0,a2=0,base1=4,base2=-2.77,v1=base1,v2=base2,drag=false,hover=false,lastAng=0,dragVel=0,lastT=performance.now();
+ function angOf(ev){var r=orb.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;return Math.atan2(ev.clientY-cy,ev.clientX-cx)*180/Math.PI}
+ function apply(){t1.style.transform='rotate('+a1.toFixed(3)+'deg)';t2.style.transform='rotate('+a2.toFixed(3)+'deg)';
+  u1.forEach(function(u){u.style.transform='rotate('+(-a1).toFixed(3)+'deg)'});
+  u2.forEach(function(u){u.style.transform='rotate('+(-a2).toFixed(3)+'deg)'})}
+ orb.addEventListener('pointerenter',function(){hover=true});
+ orb.addEventListener('pointerleave',function(){hover=false;if(tip){tip.classList.remove('show')}});
+ icons.forEach(function(el){
+  el.addEventListener('pointerenter',function(){if(tip&&!drag){tip.textContent=el.dataset.name;tip.classList.add('show')}});
+  el.addEventListener('pointerleave',function(){if(tip){tip.classList.remove('show')}})});
+ orb.addEventListener('pointerdown',function(ev){if(ev.button!==0&&ev.pointerType==='mouse')return;drag=true;orb.classList.add('dragging');
+  try{orb.setPointerCapture(ev.pointerId)}catch(e){}lastAng=angOf(ev);dragVel=0;if(tip)tip.classList.remove('show')});
+ orb.addEventListener('pointermove',function(ev){if(!drag)return;var cur=angOf(ev),da=cur-lastAng;
+  if(da>180)da-=360;if(da<-180)da+=360;lastAng=cur;a2+=da;a1+=da*0.65;dragVel=da*60;apply()});
+ function endDrag(ev){if(!drag)return;drag=false;orb.classList.remove('dragging');
+  try{orb.releasePointerCapture(ev.pointerId)}catch(e){}v2=Math.max(-220,Math.min(220,dragVel));v1=v2*0.65}
+ orb.addEventListener('pointerup',endDrag);orb.addEventListener('pointercancel',endDrag);
+ function tick(now){var dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  if(!drag){var tg1=hover?0:base1,tg2=hover?0:base2,k=hover?0.055:0.032;
+   v1+=(tg1-v1)*k;v2+=(tg2-v2)*k;a1+=v1*dt;a2+=v2*dt;apply()}
+  requestAnimationFrame(tick)}
+ apply();requestAnimationFrame(tick)}
 /* 404: show the missing path */
 var miss=document.getElementById('miss');if(miss)miss.textContent=decodeURIComponent(location.pathname);
 /* installable app (PWA), quietly: offline copy through the service worker; no install banner or prompt.
