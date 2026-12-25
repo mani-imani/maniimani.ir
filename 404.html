@@ -46,35 +46,66 @@ if(steps.length){root.classList.add('js');var amap=document.querySelector('.amap
  apps.forEach(function(a){a.addEventListener('click',function(){var on=a.getAttribute('aria-pressed')==='true';clear();if(on)return;
   a.setAttribute('aria-pressed','true');flow.classList.add('focus');amap.classList.add('focus');a.classList.add('lit');
   steps.forEach(function(s){if(s.dataset.apps.split(' ').indexOf(a.dataset.app)>=0)s.classList.add('lit')})})})}
-/* smooth interactive hero orbit: ease on hover, drag with inertia */
+/* hero orbit: product name tooltip (hover on desktop, tap on touch); smooth rotation, hover ease, drag with inertia */
 var orb=document.querySelector('.orbit');
-if(orb&&window.matchMedia&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
- var t1=orb.querySelector('.orb-track.t1'),t2=orb.querySelector('.orb-track.t2'),
-  u1=[].slice.call(t1.querySelectorAll('.orb-u')),u2=[].slice.call(t2.querySelectorAll('.orb-u')),
-  tip=orb.querySelector('.orb-tip'),icons=[].slice.call(orb.querySelectorAll('.orb-i'));
- root.classList.add('orb-js');
- var a1=0,a2=0,base1=4,base2=-2.77,v1=base1,v2=base2,drag=false,hover=false,lastAng=0,dragVel=0,lastT=performance.now();
- function angOf(ev){var r=orb.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;return Math.atan2(ev.clientY-cy,ev.clientX-cx)*180/Math.PI}
- function apply(){t1.style.transform='rotate('+a1.toFixed(3)+'deg)';t2.style.transform='rotate('+a2.toFixed(3)+'deg)';
-  u1.forEach(function(u){u.style.transform='rotate('+(-a1).toFixed(3)+'deg)'});
-  u2.forEach(function(u){u.style.transform='rotate('+(-a2).toFixed(3)+'deg)'})}
- orb.addEventListener('pointerenter',function(){hover=true});
- orb.addEventListener('pointerleave',function(){hover=false;if(tip){tip.classList.remove('show')}});
+if(orb){
+ var tip=orb.querySelector('.orb-tip'),tipName=tip?tip.querySelector('.orb-tip-n'):null,activeIcon=null,tipTimer=0,hold=false,
+  icons=[].slice.call(orb.querySelectorAll('.orb-i')),head=document.querySelector('.top'),
+  motionOK=window.matchMedia&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function placeTip(el){if(!tip||!el)return;var ic=el.querySelector('.orb-u')||el,r=ic.getBoundingClientRect(),
+  tw=tip.offsetWidth,th=tip.offsetHeight,x=r.left+r.width/2,top=r.top,gap=10,
+  safeTop=Math.max(8,(head?head.getBoundingClientRect().bottom:0)+8),bottomEdge=window.innerHeight-8,
+  spaceAbove=top-safeTop-gap,spaceBelow=bottomEdge-(r.bottom+gap),below=spaceAbove<th&&spaceBelow>spaceAbove,
+  left=Math.max(tw/2+6,Math.min(window.innerWidth-tw/2-6,x));
+  tip.style.left=left+'px';tip.style.top=(below?r.bottom+gap:top-th-gap)+'px';
+  tip.classList.toggle('below',below);tip.style.setProperty('--ax',Math.max(14,Math.min(tw-14,x-(left-tw/2)))+'px')}
+ function showTip(el,keep){if(!tip||!el)return;if(tipTimer){clearTimeout(tipTimer);tipTimer=0}
+  hold=true;if(activeIcon&&activeIcon!==el)activeIcon.classList.remove('tip-on');
+  activeIcon=el;el.classList.add('tip-on');if(tipName)tipName.textContent=el.dataset.name;placeTip(el);tip.classList.add('show');
+  if(keep)tipTimer=setTimeout(hideTip,keep)}
+ function hideTip(){if(tipTimer){clearTimeout(tipTimer);tipTimer=0}
+  hold=false;if(activeIcon)activeIcon.classList.remove('tip-on');activeIcon=null;if(tip)tip.classList.remove('show')}
  icons.forEach(function(el){
-  el.addEventListener('pointerenter',function(){if(tip&&!drag){tip.textContent=el.dataset.name;tip.classList.add('show')}});
-  el.addEventListener('pointerleave',function(){if(tip){tip.classList.remove('show')}})});
- orb.addEventListener('pointerdown',function(ev){if(ev.button!==0&&ev.pointerType==='mouse')return;drag=true;orb.classList.add('dragging');
-  try{orb.setPointerCapture(ev.pointerId)}catch(e){}lastAng=angOf(ev);dragVel=0;if(tip)tip.classList.remove('show')});
- orb.addEventListener('pointermove',function(ev){if(!drag)return;var cur=angOf(ev),da=cur-lastAng;
-  if(da>180)da-=360;if(da<-180)da+=360;lastAng=cur;a2+=da;a1+=da*0.65;dragVel=da*60;apply()});
- function endDrag(ev){if(!drag)return;drag=false;orb.classList.remove('dragging');
-  try{orb.releasePointerCapture(ev.pointerId)}catch(e){}v2=Math.max(-220,Math.min(220,dragVel));v1=v2*0.65}
- orb.addEventListener('pointerup',endDrag);orb.addEventListener('pointercancel',endDrag);
- function tick(now){var dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
-  if(!drag){var tg1=hover?0:base1,tg2=hover?0:base2,k=hover?0.055:0.032;
-   v1+=(tg1-v1)*k;v2+=(tg2-v2)*k;a1+=v1*dt;a2+=v2*dt;apply()}
-  requestAnimationFrame(tick)}
- apply();requestAnimationFrame(tick)}
+  el.addEventListener('pointerenter',function(ev){if(ev.pointerType!=='touch')showTip(el)});
+  el.addEventListener('pointerleave',function(ev){if(ev.pointerType!=='touch'&&activeIcon===el)hideTip()})});
+ orb.addEventListener('pointerleave',function(ev){if(ev.pointerType!=='touch')hideTip()});
+ document.addEventListener('pointerdown',function(ev){if(!orb.contains(ev.target))hideTip()});
+ window.addEventListener('scroll',hideTip,{passive:true});window.addEventListener('resize',hideTip);
+ function tapIcon(ev){if(ev.pointerType!=='touch')return;var ic=ev.target.closest?ev.target.closest('.orb-i'):null;
+  if(ic)showTip(ic,2600);else hideTip()}
+ if(motionOK){
+  var t1=orb.querySelector('.orb-track.t1'),t2=orb.querySelector('.orb-track.t2'),
+   u1=[].slice.call(t1.querySelectorAll('.orb-u')),u2=[].slice.call(t2.querySelectorAll('.orb-u'));
+  root.classList.add('orb-js');
+  var a1=0,a2=0,base1=4,base2=-2.77,v1=base1,v2=base2,drag=false,hover=false,lastAng=0,dragVel=0,lastT=performance.now(),
+   touchStart=null,touchMoved=false,touchIcon=null;
+  function angOf(ev){var r=orb.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;return Math.atan2(ev.clientY-cy,ev.clientX-cx)*180/Math.PI}
+  function apply(){t1.style.transform='rotate('+a1.toFixed(3)+'deg)';t2.style.transform='rotate('+a2.toFixed(3)+'deg)';
+   u1.forEach(function(u){u.style.transform='rotate('+(-a1).toFixed(3)+'deg)'});
+   u2.forEach(function(u){u.style.transform='rotate('+(-a2).toFixed(3)+'deg)'})}
+  orb.addEventListener('pointerenter',function(ev){if(ev.pointerType!=='touch')hover=true});
+  orb.addEventListener('pointerleave',function(ev){if(ev.pointerType!=='touch')hover=false});
+  orb.addEventListener('pointerdown',function(ev){if(ev.button!==0&&ev.pointerType==='mouse')return;var ic=ev.target.closest?ev.target.closest('.orb-i'):null;
+   drag=true;orb.classList.add('dragging');try{orb.setPointerCapture(ev.pointerId)}catch(e){}lastAng=angOf(ev);dragVel=0;
+   touchStart=ev.pointerType==='touch'?{x:ev.clientX,y:ev.clientY}:null;touchMoved=false;touchIcon=ic;
+   if(ev.pointerType==='touch'){if(ic)showTip(ic);else hideTip()}else hideTip()});
+  orb.addEventListener('pointermove',function(ev){if(!drag)return;
+   if(touchStart&&!touchMoved){var dx=ev.clientX-touchStart.x,dy=ev.clientY-touchStart.y;
+    if(dx*dx+dy*dy>36){touchMoved=true;hideTip()}else return}
+   var cur=angOf(ev),da=cur-lastAng;
+   if(da>180)da-=360;if(da<-180)da+=360;lastAng=cur;a2+=da;a1+=da*0.65;dragVel=da*60;apply()});
+  function endDrag(ev,showTap){if(!drag)return;drag=false;orb.classList.remove('dragging');
+   try{orb.releasePointerCapture(ev.pointerId)}catch(e){}
+   if(ev.pointerType==='touch'){if(showTap&&!touchMoved&&touchIcon)showTip(touchIcon,2600);else if(touchMoved||!showTap)hideTip()}
+   touchStart=null;touchIcon=null;touchMoved=false;
+   v2=Math.max(-220,Math.min(220,dragVel));v1=v2*0.65}
+  orb.addEventListener('pointerup',function(ev){endDrag(ev,true)});orb.addEventListener('pointercancel',function(ev){endDrag(ev,false)});
+  function tick(now){var dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+   if(!drag){var stop=hover||hold,tg1=stop?0:base1,tg2=stop?0:base2,k=stop?0.055:0.032;
+    v1+=(tg1-v1)*k;v2+=(tg2-v2)*k;a1+=v1*dt;a2+=v2*dt;apply();
+    if(activeIcon&&tip&&tip.classList.contains('show'))placeTip(activeIcon)}
+   requestAnimationFrame(tick)}
+  apply();requestAnimationFrame(tick)}else orb.addEventListener('pointerdown',tapIcon)}
 /* 404: show the missing path */
 var miss=document.getElementById('miss');if(miss)miss.textContent=decodeURIComponent(location.pathname);
 /* installable app (PWA), quietly: offline copy through the service worker; no install banner or prompt.
