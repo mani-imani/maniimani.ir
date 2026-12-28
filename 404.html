@@ -2,7 +2,7 @@
   <path d="M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V8.207l.646.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM13 7.207V13.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V7.207l5-5z"/>
 </svg><span>صفحه‌ی اصلی</span></a><a class="gm-btn gm-btn--secondary" href="/en/" lang="en"><svg class="bi" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
   <path d="M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V8.207l.646.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM13 7.207V13.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V7.207l5-5z"/>
-</svg><span>English home</span></a></div></main><script id="gmdata" type="application/json">{"lang": "fa", "copied": "کپی شد", "console": "سلام، همکار کنجکاو! این سایت با HTML، CSS و جاوااسکریپت خالص ساخته شده؛ بدون فریم‌ورک و بدون ردیاب. اگر چیزی دیدی که بهتر می‌شود، خوشحال می‌شوم بشنوم: imanisanjar@gmail.com"}</script><script>
+</svg><span>English home</span></a></div></main><button type="button" class="to-top" id="to-top" aria-label="بازگشت به بالا" title="بازگشت به بالا" tabindex="-1"><svg class="bi" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"/></svg></button><script id="gmdata" type="application/json">{"lang": "fa", "copied": "کپی شد", "console": "سلام، همکار کنجکاو! این سایت با HTML، CSS و جاوااسکریپت خالص ساخته شده؛ بدون فریم‌ورک و بدون ردیاب. اگر چیزی دیدی که بهتر می‌شود، خوشحال می‌شوم بشنوم: imanisanjar@gmail.com"}</script><script>
 (function(){
 var root=document.documentElement,G=JSON.parse(document.getElementById('gmdata').textContent),fa=G.lang==='fa';
 /* theme */
@@ -106,6 +106,17 @@ if(orb){
     if(activeIcon&&tip&&tip.classList.contains('show'))placeTip(activeIcon)}
    requestAnimationFrame(tick)}
   apply();requestAnimationFrame(tick)}else orb.addEventListener('pointerdown',tapIcon)}
+/* scroll progress bar (under the header) + back-to-top button */
+var bar=document.querySelector('.top-progress i'),topBtn=document.getElementById('to-top'),sTick=false,
+ rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function onScrollFrame(){sTick=false;var y=window.pageYOffset||root.scrollTop||0,
+ max=Math.max(1,root.scrollHeight-window.innerHeight),p=Math.max(0,Math.min(1,y/max));
+ if(bar)bar.style.transform='scaleX('+p.toFixed(4)+')';
+ if(topBtn){var on=y>360;topBtn.classList.toggle('show',on);if(on)topBtn.removeAttribute('tabindex');else topBtn.setAttribute('tabindex','-1')}}
+function onScroll(){if(!sTick){sTick=true;window.requestAnimationFrame(onScrollFrame)}}
+window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',onScroll);
+if(topBtn)topBtn.addEventListener('click',function(){try{window.scrollTo({top:0,behavior:rm?'auto':'smooth'})}catch(e){window.scrollTo(0,0)}});
+onScroll();
 /* 404: show the missing path */
 var miss=document.getElementById('miss');if(miss)miss.textContent=decodeURIComponent(location.pathname);
 /* installable app (PWA), quietly: offline copy through the service worker; no install banner or prompt.
